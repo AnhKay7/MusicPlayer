@@ -24,6 +24,8 @@ namespace MusicPlayer.ViewModels
             get => favoritesOnly;
             set
             {
+                if (favoritesOnly == value)
+                    return;
                 favoritesOnly = value;
                 SongsView.Refresh();
                 OnPropertyChanged();
@@ -34,13 +36,24 @@ namespace MusicPlayer.ViewModels
             SongsView = CollectionViewSource.GetDefaultView(
                 Library.Songs);
 
-            MostPlayedView.Filter = item =>
+            SongsView.Filter = item =>
             {
                 if (item is not Song song)
                     return false;
 
                 return !favoritesOnly || song.IsFavorite;
             };
+
+            var mostPlayed = new ListCollectionView(Library.Songs)
+            {
+                Filter = item => item is Song { PlayedCount: > 0 }
+            };
+            mostPlayed.SortDescriptions.Add(new SortDescription(nameof(Song.PlayedCount), ListSortDirection.Descending));
+            mostPlayed.SortDescriptions.Add(new SortDescription(nameof(Song.Title), ListSortDirection.Ascending));
+            mostPlayed.LiveFilteringProperties.Add(nameof(Song.PlayedCount));
+            mostPlayed.IsLiveFiltering = true;
+            mostPlayed.IsLiveSorting = true;
+            MostPlayedView = mostPlayed;
         }
     }
 }

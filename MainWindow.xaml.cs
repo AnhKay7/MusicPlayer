@@ -35,6 +35,9 @@ namespace MusicPlayer
         private double lastVolumeValue = 0.5;
         private readonly ICollectionView songsView;
         private bool favoritesOnly;
+
+        private readonly MainViewModel vm = new MainViewModel();
+
         #endregion
 
         #region Init
@@ -42,17 +45,10 @@ namespace MusicPlayer
         {
             InitializeComponent();
 
-            songsView = CollectionViewSource.GetDefaultView(
-                musicLibrary.Songs);
+            DataContext = vm;
 
-            songsView.Filter = item =>
-            {
-                if (item is not Song song)
-                    return false;
-
-                return !favoritesOnly || song.IsFavorite;
-            };
-
+            musicLibrary = vm.Library;
+            songsView = vm.SongsView;
 
             musicLibrary.Songs.CollectionChanged += Songs_CollectionChanged;
 
@@ -68,19 +64,7 @@ namespace MusicPlayer
             btnShuffle.DataContext = playQueue;
             btnRepeat.DataContext = playQueue;
 
-            DataContext = musicLibrary;
-
-            // View riêng cho Most Played, chỉ lấy bài đã có lượt nghe.
-            var mostPlayed = new ListCollectionView(musicLibrary.Songs)
-            {
-                Filter = item => item is Song { PlayedCount: > 0 }
-            };
-            mostPlayed.SortDescriptions.Add(new SortDescription(nameof(Song.PlayedCount), ListSortDirection.Descending));
-            mostPlayed.SortDescriptions.Add(new SortDescription(nameof(Song.Title), ListSortDirection.Ascending));
-            mostPlayed.LiveFilteringProperties.Add(nameof(Song.PlayedCount));
-            mostPlayed.IsLiveFiltering = true;
-            mostPlayed.IsLiveSorting = true;
-            lvMostPlayed.ItemsSource = mostPlayed;
+            lvMostPlayed.ItemsSource = vm.MostPlayedView;
 
             lvSongs.ItemsSource = songsView;
             SetFavoritesOnly(false);

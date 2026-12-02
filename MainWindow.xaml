@@ -122,7 +122,8 @@
                             BorderThickness="0"
                             Foreground="White"
                             HorizontalContentAlignment="Stretch"
-                            ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                            ItemsSource="{Binding MostPlayedView}">
 
                             <ListView.ItemTemplate>
                                 <DataTemplate>
@@ -163,7 +164,9 @@
                     <ListView x:Name="lvSongs" MouseDoubleClick="lvSongs_MouseDoubleClick" Grid.Row="1" 
                               Background="Transparent" BorderThickness="0" Foreground="White"
                               HorizontalContentAlignment="Stretch"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              ItemsSource="{Binding SongsView}"
+                              >
                         <ListView.ContextMenu>
                             <ContextMenu>
                                 <MenuItem x:Name="menuEditTags" Header="Edit tags" Click="menuEditTags_Click"></MenuItem>
