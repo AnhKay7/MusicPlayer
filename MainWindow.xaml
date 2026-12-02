@@ -343,11 +343,12 @@
                         <ColumnDefinition Width="Auto"></ColumnDefinition>
                         <ColumnDefinition Width="*" MaxWidth="200"></ColumnDefinition>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="txtVolumeIcon" MouseLeftButtonDown="txtVolumeIcon_MouseLeftButtonDown"  Grid.Column="1" Text="🔊" FontSize="25" VerticalAlignment="Center"></TextBlock>
-                    <customControls:SeekSlider x:Name="sldVolume" 
-                            ValueChanged="sldVolume_ValueChanged" 
+                    <Button x:Name="btnVolumeIcon" Content="{Binding VolumeIcon}" Command="{Binding ToggleMuteCommand}"
+                               Grid.Column="1" FontSize="25" VerticalAlignment="Center" Cursor="Hand">
+                    </Button>
+                    <customControls:SeekSlider x:Name="sldVolume"  
                             Grid.Column="2" 
-                            Minimum="0" Maximum="1" Value="0.5" 
+                            Minimum="0" Maximum="1" Value="{Binding Volume}" 
                             VerticalAlignment="Center">
                     </customControls:SeekSlider>
                 </Grid>

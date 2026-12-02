@@ -24,6 +24,7 @@ namespace MusicPlayer.ViewModels
         public ICommand ShuffleCommand { get; }
         public ICommand RepeatCommand { get; }
         public ICommand PlayPauseCommand { get; }
+        public ICommand ToggleMuteCommand { get; }
         #endregion
 
         #region Field
@@ -56,14 +57,44 @@ namespace MusicPlayer.ViewModels
             }
         }
         private bool isPlaying;
-        public bool IsPlaying {
+        public bool IsPlaying
+        {
             get => isPlaying;
-            set
+            private set
             {
                 if (isPlaying == value)
                     return;
                 isPlaying = value;
                 OnPropertyChanged();
+            }
+        }
+        private double lastVolumeValue;
+        public double Volume
+        {
+            get => Player.Volume;
+            set
+            {
+                if (value == Player.Volume)
+                    return;
+                Player.Volume = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(VolumeIcon));
+            }
+        }
+        public string VolumeIcon
+        {
+            get
+            {
+                if (Volume == 0)
+                {
+                    return "🔇";
+                }
+                else if (Volume > 0.7)
+                {
+                    return "🔊";
+                }
+                else
+                    return "🔉";
             }
         }
         #endregion
@@ -93,7 +124,10 @@ namespace MusicPlayer.ViewModels
             mostPlayed.IsLiveFiltering = true;
             mostPlayed.IsLiveSorting = true;
             MostPlayedView = mostPlayed;
-            
+
+
+            Volume = 0.5;
+
             //Event
             Player.SongEnded += HandleSongEnded;
             Player.StateChanged += HandleSongPlayingStateChange;
@@ -104,6 +138,7 @@ namespace MusicPlayer.ViewModels
             ShuffleCommand = new RelayCommand(ChangeShuffleMode);
             RepeatCommand = new RelayCommand(ChangeRepeatMode);
             PlayPauseCommand = new RelayCommand(PlayPause, () => Player.HasSong);
+            ToggleMuteCommand = new RelayCommand(ToggleMute);
         }
         private void ChangeShuffleMode()
         {
@@ -185,6 +220,18 @@ namespace MusicPlayer.ViewModels
                 Player.Pause();
             else
                 Player.Resume();
+        }
+        private void ToggleMute()
+        {
+            if (Volume > 0)
+            {
+                lastVolumeValue = Volume;
+                Volume = 0;
+            }
+            else
+            {
+                Volume = lastVolumeValue;
+            }
         }
     }
 }

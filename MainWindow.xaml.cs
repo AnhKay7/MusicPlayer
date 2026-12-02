@@ -29,7 +29,6 @@ namespace MusicPlayer
     {
         #region Fields
         private DispatcherTimer timer = new DispatcherTimer();
-        private double lastVolumeValue = 0.5;
         private readonly MainViewModel vm = new MainViewModel();
 
         #endregion
@@ -149,40 +148,6 @@ namespace MusicPlayer
             else
                 timer.Stop();
             UpdateProgress(sender, e);
-        }
-        #endregion
-
-        #region Volume
-        private void ChangeVolumeIcon()
-        {
-            double value = sldVolume.Value;
-            if (value == 0)
-            {
-                txtVolumeIcon.Text = "🔇";
-            }
-            else if (value > 0.7)
-            {
-                txtVolumeIcon.Text = "🔊";
-            }
-            else
-                txtVolumeIcon.Text = "🔉";
-        }
-        private void sldVolume_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            vm.Player.Volume = e.NewValue;
-            ChangeVolumeIcon();
-        }
-        private void txtVolumeIcon_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        {
-            if (sldVolume.Value > 0)
-            {
-                lastVolumeValue = sldVolume.Value;
-                sldVolume.Value = 0;
-            }
-            else
-            {
-                sldVolume.Value = lastVolumeValue;
-            }
         }
         #endregion
 
