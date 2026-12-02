@@ -20,6 +20,24 @@
             <Setter Property="Padding" Value="8"></Setter>
             <Setter Property="BorderThickness" Value="0"></Setter>
             <Setter Property="FontSize" Value="13"></Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                    Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.3"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="TextBox">
             <Setter Property="BorderThickness" Value="0"></Setter>
@@ -221,7 +239,7 @@
                 </Grid>
             </Border>
 
-            <Border x:Name="bdNowPlaying" Grid.Column="2" Background="#121212" CornerRadius="10" Margin="0, 0, 8, 0" Padding="8">
+            <Border x:Name="bdNowPlaying" Grid.Column="2" Background="#121212" CornerRadius="10" Margin="0, 0, 8, 0" Padding="8" DataContext="{Binding CurrentSong}">
                 <StackPanel>
                     <TextBlock Text="Now playing" FontWeight="Bold" FontSize="16" Margin="0,0,0,12"/>
                     <Grid Height="{Binding ActualWidth, RelativeSource={RelativeSource self}}">
@@ -247,7 +265,7 @@
                     <ColumnDefinition Width="*"></ColumnDefinition>
                 </Grid.ColumnDefinitions>
 
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel VerticalAlignment="Center" DataContext="{Binding CurrentSong}">
                     <TextBlock Text="{Binding Title, FallbackValue='Have not played any songs yet'}" 
                                FontWeight="Bold" FontSize="18" TextTrimming="CharacterEllipsis"></TextBlock>
                     <TextBlock Text="{Binding Artists, FallbackValue='No artist'}" 
@@ -261,29 +279,29 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <Button x:Name="btnShuffle" Content="🔀" FontSize="20" Click="btnShuffle_Click">
+                        <Button x:Name="btnShuffle" Content="🔀" FontSize="20" Command="{Binding ShuffleCommand}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsShuffleEnable}" Value="True">
+                                        <DataTrigger Binding="{Binding Queue.IsShuffleEnable}" Value="True">
                                             <Setter Property="Foreground" Value="LightGreen"></Setter>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                         </Button>
-                        <Button x:Name="btnPreviousSong" Content="⏮" FontSize="20" Click="btnPreviousSong_Click"></Button>
+                        <Button x:Name="btnPreviousSong" Content="⏮" FontSize="20" Command="{Binding PreviousCommand}"></Button>
                         <Button x:Name="btnPlayStop" Content="▶" FontSize="25" Click="butPlayStop_Click"></Button>
-                        <Button x:Name="btnNextSong" Content="⏭" FontSize="20" Click="btnNextSong_Click"></Button>
-                        <Button x:Name="btnRepeat" FontSize="20" Click="btnRepeat_Click">
+                        <Button x:Name="btnNextSong" Content="⏭" FontSize="20" Command="{Binding NextCommand}"></Button>
+                        <Button x:Name="btnRepeat" FontSize="20" Command="{Binding RepeatCommand}">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                     <Setter Property="Content" Value="🔁"></Setter>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding CurrentRepeatMode}" Value="All">
+                                        <DataTrigger Binding="{Binding Queue.CurrentRepeatMode}" Value="All">
                                             <Setter Property="Foreground" Value="LightGreen"></Setter>
                                         </DataTrigger>
-                                        <DataTrigger Binding="{Binding CurrentRepeatMode}" Value="One">
+                                        <DataTrigger Binding="{Binding Queue.CurrentRepeatMode}" Value="One">
                                             <Setter Property="Content" Value="🔂"></Setter>
                                             <Setter Property="Foreground" Value="LightGreen"></Setter>
                                         </DataTrigger>
@@ -292,7 +310,7 @@
                             </Button.Style>
                         </Button>
                     </StackPanel>
-                    <Grid Grid.Row="1" >
+                    <Grid Grid.Row="1" DataContext="{Binding CurrentSong}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"></ColumnDefinition>
                             <ColumnDefinition Width="*"></ColumnDefinition>

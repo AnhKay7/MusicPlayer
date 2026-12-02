@@ -16,7 +16,7 @@ namespace MusicPlayer.Models
         private bool isShuffleEnable = false;
         public bool IsShuffleEnable => isShuffleEnable;
         private Song? pendingRemoveSong = null;
-
+        public int TotalSongsInQueue => songs.Count;
         public enum RepeatMode
         {
             Off,
