@@ -142,18 +142,8 @@ namespace MusicPlayer
 
         #region PlayingBar
 
-        private void butPlayStop_Click(object sender, RoutedEventArgs e)
-        {
-            if (!vm.Player.HasSong)
-                return;
-            if (vm.Player.IsPlaying)
-                vm.Player.Pause();
-            else
-                vm.Player.Resume();
-        }
         private void AudioPlayer_StateChanged(object? sender, EventArgs e)
         {
-            btnPlayStop.Content = vm.Player.IsPlaying ? "⏸" : "▶";
             if (vm.Player.IsPlaying)
                 timer.Start();
             else

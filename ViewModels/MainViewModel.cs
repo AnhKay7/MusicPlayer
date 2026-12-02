@@ -9,16 +9,24 @@ namespace MusicPlayer.ViewModels
 {
     public class MainViewModel : INotifyPropertyChanged
     {
+        #region Event
         public event PropertyChangedEventHandler? PropertyChanged;
         protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
         public event EventHandler<string>? ErrorHappened;
+        #endregion
+
+        #region Command
         public ICommand NextCommand { get; }
         public ICommand PreviousCommand { get; }
         public ICommand ShuffleCommand { get; }
         public ICommand RepeatCommand { get; }
+        public ICommand PlayPauseCommand { get; }
+        #endregion
+
+        #region Field
         public MusicLibrary Library { get; } = new MusicLibrary();
         public AudioPlayer Player { get; }
         public PlayQueue Queue { get; }
@@ -47,6 +55,18 @@ namespace MusicPlayer.ViewModels
                 OnPropertyChanged();
             }
         }
+        private bool isPlaying;
+        public bool IsPlaying {
+            get => isPlaying;
+            set
+            {
+                if (isPlaying == value)
+                    return;
+                isPlaying = value;
+                OnPropertyChanged();
+            }
+        }
+        #endregion
         public MainViewModel()
         {
             SongsView = CollectionViewSource.GetDefaultView(
@@ -73,13 +93,17 @@ namespace MusicPlayer.ViewModels
             mostPlayed.IsLiveFiltering = true;
             mostPlayed.IsLiveSorting = true;
             MostPlayedView = mostPlayed;
+            
+            //Event
+            Player.SongEnded += HandleSongEnded;
+            Player.StateChanged += HandleSongPlayingStateChange;
 
-            Player.SongEnded += SongEndedHandle;
-
+            // Command
             NextCommand = new RelayCommand(PlayNextSong, CanPlayNextOrPreviousSong);
             PreviousCommand = new RelayCommand(PlayPreviousSong, CanPlayNextOrPreviousSong);
             ShuffleCommand = new RelayCommand(ChangeShuffleMode);
             RepeatCommand = new RelayCommand(ChangeRepeatMode);
+            PlayPauseCommand = new RelayCommand(PlayPause, () => Player.HasSong);
         }
         private void ChangeShuffleMode()
         {
@@ -119,7 +143,7 @@ namespace MusicPlayer.ViewModels
             if (previousSong != null)
                 PlaySong(previousSong);
         }
-        public bool CanPlayNextOrPreviousSong()
+        private bool CanPlayNextOrPreviousSong()
         {
             if (CurrentSong == null || Queue.TotalSongsInQueue < 2)
                 return false;
@@ -134,7 +158,7 @@ namespace MusicPlayer.ViewModels
             PlaySong(song);
         }
 
-        private void SongEndedHandle(object? sender, EventArgs e)
+        private void HandleSongEnded(object? sender, EventArgs e)
         {
             switch (Queue.CurrentRepeatMode)
             {
@@ -150,7 +174,17 @@ namespace MusicPlayer.ViewModels
                         PlaySong(CurrentSong);
                     break;
             }
-
+        }
+        private void HandleSongPlayingStateChange(object? sender, EventArgs e)
+        {
+            IsPlaying = Player.IsPlaying;
+        }
+        private void PlayPause()
+        {
+            if (Player.IsPlaying)
+                Player.Pause();
+            else
+                Player.Resume();
         }
     }
 }
