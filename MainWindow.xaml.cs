@@ -28,7 +28,6 @@ namespace MusicPlayer
     public partial class MainWindow : Window
     {
         #region Fields
-        private DispatcherTimer timer = new DispatcherTimer();
         private readonly MainViewModel vm = new MainViewModel();
 
         #endregion
@@ -44,14 +43,10 @@ namespace MusicPlayer
 
             vm.Library.Songs.CollectionChanged += Songs_CollectionChanged;
 
-            vm.Player.StateChanged += AudioPlayer_StateChanged;
             vm.Player.ListenThresholdReached += RecordCurrentSongListen;
 
-            timer.Interval = TimeSpan.FromMilliseconds(500);
-            timer.Tick += UpdateProgress;
-
-            sldProgress.UserSeekCompleted += SeekAudioPosition;
-
+            sldProgress.UserSeekStarted += BeginSeek;
+            sldProgress.UserSeekCompleted += EndSeek;
 
             SetFavoritesOnly(false);
         }
@@ -88,20 +83,13 @@ namespace MusicPlayer
         #endregion
 
         #region Progress Bar
-        private void UpdateProgress(object? sender, EventArgs e)
+        private void BeginSeek(object? sender, EventArgs e)
         {
-            vm.Player.UpdateListeningProgress();
-            TimeSpan position = vm.Player.GetCurrentPosition;
-            if (!sldProgress.IsUserDragging)
-                sldProgress.Value = position.TotalSeconds;
+            vm.BeginSeek();
         }
-        private void SeekAudioPosition(object? sender, EventArgs e)
+        private void EndSeek(object? sender, EventArgs e)
         {
-            vm.Player.SeekCurrentPosition(TimeSpan.FromSeconds(sldProgress.Value));
-        }
-        private void sldProgress_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            txtCurrentTime.Text = TimeSpan.FromSeconds(e.NewValue).ToString(@"m\:ss");
+            vm.EndSeek();
         }
         #endregion
 
@@ -113,7 +101,6 @@ namespace MusicPlayer
             {
                 // Tính nốt phần nghe sau tick cuối trước khi thoát.
                 vm.Player.UpdateListeningProgress();
-                timer.Stop();
             }
         }
 
@@ -136,18 +123,6 @@ namespace MusicPlayer
         {
             if (lvSongs.SelectedItem is Song song)
                 vm.PlayFromList(song);
-        }
-        #endregion
-
-        #region PlayingBar
-
-        private void AudioPlayer_StateChanged(object? sender, EventArgs e)
-        {
-            if (vm.Player.IsPlaying)
-                timer.Start();
-            else
-                timer.Stop();
-            UpdateProgress(sender, e);
         }
         #endregion
 

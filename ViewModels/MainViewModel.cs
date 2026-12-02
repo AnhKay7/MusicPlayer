@@ -2,8 +2,10 @@
 using MusicPlayer.Services;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Timers;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace MusicPlayer.ViewModels
 {
@@ -28,6 +30,7 @@ namespace MusicPlayer.ViewModels
         #endregion
 
         #region Field
+        private DispatcherTimer timer = new DispatcherTimer();
         public MusicLibrary Library { get; } = new MusicLibrary();
         public AudioPlayer Player { get; }
         public PlayQueue Queue { get; }
@@ -54,6 +57,7 @@ namespace MusicPlayer.ViewModels
             {
                 currentSong = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(CurrentEndTimeText));
             }
         }
         private bool isPlaying;
@@ -97,6 +101,46 @@ namespace MusicPlayer.ViewModels
                     return "🔉";
             }
         }
+        private double position;
+        public double Position
+        {
+            get => position;
+            set
+            {
+                if (position == value)
+                    return;
+                position = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(CurrentTimeText));
+                OnPropertyChanged(nameof(CurrentEndTimeText));
+            }
+        }
+
+        public string CurrentTimeText
+        {
+            get
+            {
+                int totalSeconds = (int)Position;
+                int minutes = totalSeconds / 60;
+                int seconds = totalSeconds % 60;
+                return $"{minutes}:{seconds:D2}";
+            }
+        }
+        public string CurrentEndTimeText
+        {
+            get
+            {
+                if (CurrentSong == null)
+                    return "-0:00";
+                int totalSeconds = (int) Math.Max(CurrentSong.Duration.TotalSeconds - Position, 0);
+                int minutes = totalSeconds / 60;
+                int seconds = totalSeconds % 60;
+                return $"-{minutes}:{seconds:D2}";
+            }
+        }
+        #endregion
+        #region Helper
+        private bool isProgressBarSeeking;
         #endregion
         public MainViewModel()
         {
@@ -125,12 +169,14 @@ namespace MusicPlayer.ViewModels
             mostPlayed.IsLiveSorting = true;
             MostPlayedView = mostPlayed;
 
-
+            // Init Value
             Volume = 0.5;
+            timer.Interval = TimeSpan.FromMilliseconds(500);
 
             //Event
             Player.SongEnded += HandleSongEnded;
             Player.StateChanged += HandleSongPlayingStateChange;
+            timer.Tick += UpdateProgress;
 
             // Command
             NextCommand = new RelayCommand(PlayNextSong, CanPlayNextOrPreviousSong);
@@ -213,6 +259,11 @@ namespace MusicPlayer.ViewModels
         private void HandleSongPlayingStateChange(object? sender, EventArgs e)
         {
             IsPlaying = Player.IsPlaying;
+            if (IsPlaying)
+                timer.Start();
+            else
+                timer.Stop();
+            UpdateProgress(sender, e);
         }
         private void PlayPause()
         {
@@ -232,6 +283,23 @@ namespace MusicPlayer.ViewModels
             {
                 Volume = lastVolumeValue;
             }
+        }
+        private void UpdateProgress(object? sender, EventArgs e)
+        {
+            Player.UpdateListeningProgress();
+            if (isProgressBarSeeking)
+                return;
+            TimeSpan position = Player.GetCurrentPosition;
+            Position = position.TotalSeconds;
+        }
+        public void BeginSeek()
+        {
+            isProgressBarSeeking = true;
+        }
+        public void EndSeek()
+        {
+            isProgressBarSeeking = false;
+            Player.SeekCurrentPosition(TimeSpan.FromSeconds(Position));
         }
     }
 }

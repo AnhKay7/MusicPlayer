@@ -11,6 +11,7 @@ namespace MusicPlayer.Controls
     {
         public bool IsUserDragging { get; private set; }
         public event EventHandler? UserSeekCompleted;
+        public event EventHandler? UserSeekStarted;
 
         private void UpdateValueFromMouse(MouseEventArgs e)
         {
@@ -22,6 +23,7 @@ namespace MusicPlayer.Controls
             IsUserDragging = true;
             CaptureMouse();
             UpdateValueFromMouse(e);
+            UserSeekStarted?.Invoke(this, e);
             e.Handled = true;
         }
         protected override void OnPreviewMouseMove(MouseEventArgs e)

@@ -321,19 +321,19 @@
                             </Button.Style>
                         </Button>
                     </StackPanel>
-                    <Grid Grid.Row="1" DataContext="{Binding CurrentSong}">
+                    <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"></ColumnDefinition>
                             <ColumnDefinition Width="*"></ColumnDefinition>
                             <ColumnDefinition Width="Auto"></ColumnDefinition>
                         </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="txtCurrentTime" Text="0:00" VerticalAlignment="Center" Margin="3,0"></TextBlock>
+                        <TextBlock x:Name="txtCurrentTime" Text="{Binding CurrentTimeText}" VerticalAlignment="Center" Margin="3,0"></TextBlock>
                         <customControls:SeekSlider x:Name="sldProgress" 
                                 Grid.Column="1" Minimum="0" 
-                                Maximum="{Binding Duration.TotalSeconds, FallbackValue=100}"
-                                ValueChanged="sldProgress_ValueChanged"
-                                ></customControls:SeekSlider>
-                        <TextBlock Text="{Binding Duration, StringFormat=m\\:ss, FallbackValue='0:00'}" Grid.Column="2" VerticalAlignment="Center" Margin="3,0"></TextBlock>
+                                Maximum="{Binding CurrentSong.Duration.TotalSeconds, FallbackValue=100}"
+                                Value="{Binding Position}">
+                        </customControls:SeekSlider>
+                        <TextBlock Text="{Binding CurrentEndTimeText}" Grid.Column="2" VerticalAlignment="Center" Margin="3,0"></TextBlock>
                     </Grid>
                 </Grid>
 
