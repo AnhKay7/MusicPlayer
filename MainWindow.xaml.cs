@@ -1,29 +1,17 @@
-﻿using Microsoft.Data.Sqlite;
-using Microsoft.Win32;
+﻿using Microsoft.Win32;
 using MusicPlayer.Models;
-using MusicPlayer.Services;
 using MusicPlayer.ViewModels;
 using MusicPlayer.Views;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.IO;
-using System.Runtime.CompilerServices;
-using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Threading;
 
 namespace MusicPlayer
 {
     /// <summary>
     /// Interaction logic for MainWindow.xaml
+    /// REFACTOR!!! ;))
     /// </summary>
     public partial class MainWindow : Window
     {
@@ -39,43 +27,17 @@ namespace MusicPlayer
 
             DataContext = vm;
 
-            vm.ErrorHappened += HandleErrorFromVM;
-
-            vm.Library.Songs.CollectionChanged += Songs_CollectionChanged;
-
-            vm.Player.ListenThresholdReached += RecordCurrentSongListen;
+            vm.MessageRequested += HandleMessageFromVM;
 
             sldProgress.UserSeekStarted += BeginSeek;
             sldProgress.UserSeekCompleted += EndSeek;
-
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            try
-            {
-                vm.Library.LoadFromDatabase();
-
-                if (vm.Library.ScanFolders.Count == 0)
-                {
-                    string folderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
-                    switch (vm.Library.AddScanFolder(folderPath))
-                    {
-                        case MusicLibrary.AddFolderResult.Success:
-                            MessageBox.Show($"Quet duoc nhac trong thu muc {folderPath}");
-                            break;
-                        default:
-                            MessageBox.Show($"Khong tim thay thu muc mac dinh.");
-                            break;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message);
-            }
+            vm.LoadLibrary();
         }
 
-        private void HandleErrorFromVM(object? sender, string message)
+        private void HandleMessageFromVM(object? sender, string message)
         {
             MessageBox.Show(message);
         }
@@ -98,30 +60,8 @@ namespace MusicPlayer
             base.OnClosing(e);
             if (!e.Cancel)
             {
-                // Tính nốt phần nghe sau tick cuối trước khi thoát.
-                vm.Player.UpdateListeningProgress();
+                vm.Shutdown();
             }
-        }
-
-        private void RecordCurrentSongListen(object? sender, EventArgs e)
-        {
-            if (vm.CurrentSong == null)
-                return;
-
-            try
-            {
-                vm.Library.RecordListen(vm.CurrentSong);
-            }
-            catch (SqliteException ex)
-            {
-                MessageBox.Show(this, $"The play count could not be saved. {ex.Message}", "Play Count Error", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-
-        private void lvSongs_MouseDoubleClick(object sender, MouseButtonEventArgs e)
-        {
-            if (lvSongs.SelectedItem is Song song)
-                vm.PlayFromList(song);
         }
         #endregion
 
@@ -142,56 +82,7 @@ namespace MusicPlayer
                 return;
             }
 
-            try
-            {
-                string chosenFolderPath = dialog.FolderName;
-                switch (vm.Library.AddScanFolder(chosenFolderPath))
-                {
-                    case MusicLibrary.AddFolderResult.Success:
-                        MessageBox.Show("Succesfully added new music folder.");
-                        break;
-                    case MusicLibrary.AddFolderResult.Duplicate:
-                        MessageBox.Show("This folder is already in your library.");
-                        break;
-                    case MusicLibrary.AddFolderResult.NotFound:
-                        MessageBox.Show("Fail: This is not a valid folder.");
-                        break;
-                    case MusicLibrary.AddFolderResult.SubFolder:
-                        MessageBox.Show("Fail: The parent folder of this folder is already in your library.");
-                        break;
-                    case MusicLibrary.AddFolderResult.ParentOfExisting:
-                        MessageBox.Show("Fail: This folder contains another folder that is already in your library");
-                        break;
-                    default:
-                        break;
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message);
-            }
-        }
-
-        private void btnRefresh_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                List<string> errorList = vm.Library.Refresh();
-                if (errorList.Count > 0)
-                {
-                    string allErrorMessage = string.Join("\n", errorList);
-                    MessageBox.Show(
-                        $"Some error happen when refresh music library:\n\n{allErrorMessage}",
-                        "Partial Refresh Errors",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning
-                        );
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error happen when refresh. Message: {ex.Message}", "Refresh Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            vm.AddScanFolder(dialog.FolderName);
         }
 
         private void menuManageScanFolder_Click(object sender, RoutedEventArgs e)
@@ -213,44 +104,8 @@ namespace MusicPlayer
                 Debug.Print("User cancel choosing new songs");
                 return;
             }
-            string[] paths = dialog.FileNames;
 
-            try
-            {
-                List<string> errorList = vm.Library.AddSingleSongFromList(paths);
-                if (errorList.Count > 0)
-                {
-                    string allErrorMessage = string.Join("\n", errorList);
-                    MessageBox.Show(
-                        $"Some error happen when add new selected songs to your library:\n\n{allErrorMessage}",
-                        "Partial Errors",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning
-                        );
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error happen when add new selected songs. Message: {ex.Message}", "Add selected song Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void Songs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            // e.Action    : loại thay đổi (Add, Remove, Reset, ...)
-            // e.OldItems  : các item bị xoá (chỉ có khi Remove/Replace), kiểu IList (không generic)
-
-            if (e.Action == NotifyCollectionChangedAction.Remove && e.OldItems != null)
-            {
-                foreach (object? oldItem in e.OldItems)
-                {
-                    if (oldItem is Song song)
-                    {
-                        Debug.Print($"Remove: {song.Title}");
-                        vm.Queue.Remove(song);
-                    }
-                }
-            }
+            vm.AddSongs(dialog.FileNames);
         }
 
         private void menuEditTags_Click(object sender, RoutedEventArgs e)
