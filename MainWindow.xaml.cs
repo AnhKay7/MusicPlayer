@@ -48,7 +48,6 @@ namespace MusicPlayer
             sldProgress.UserSeekStarted += BeginSeek;
             sldProgress.UserSeekCompleted += EndSeek;
 
-            SetFavoritesOnly(false);
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
@@ -274,51 +273,6 @@ namespace MusicPlayer
                 tagEditorWindow.Owner = this;
                 tagEditorWindow.ShowDialog();
             }
-        }
-
-        private void Favorite_Click(
-            object sender, RoutedEventArgs e)
-        {
-            if (sender is Button button &&
-                button.DataContext is Song song)
-            {
-                try
-                {
-                    vm.Library.ToggleFavorite(song);
-                    if (vm.FavoritesOnly)
-                        vm.SongsView.Refresh();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(ex.Message,
-                        "Favorite Error");
-                }
-            }
-        }
-
-        private void SetFavoritesOnly(bool value)
-        {
-            vm.FavoritesOnly = value;
-
-            btnAllSongs.Background = vm.FavoritesOnly
-                ? Brushes.Transparent
-                : Brushes.DarkSlateGray;
-
-            btnFavoritesOnly.Background = vm.FavoritesOnly
-                ? Brushes.DarkSlateGray
-                : Brushes.Transparent;
-        }
-
-        private void btnAllSongs_Click(
-            object sender, RoutedEventArgs e)
-        {
-            SetFavoritesOnly(false);
-        }
-
-        private void btnFavoritesOnly_Click(
-            object sender, RoutedEventArgs e)
-        {
-            SetFavoritesOnly(true);
         }
     }
 }

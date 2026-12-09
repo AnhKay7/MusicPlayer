@@ -3,6 +3,8 @@ using MusicPlayer.Services;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Timers;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -27,6 +29,9 @@ namespace MusicPlayer.ViewModels
         public ICommand RepeatCommand { get; }
         public ICommand PlayPauseCommand { get; }
         public ICommand ToggleMuteCommand { get; }
+        public ICommand ToggleFavoriteCommand { get; }
+        public ICommand ShowAllSongsCommand { get; }
+        public ICommand ShowFavoritesCommand { get; }
         #endregion
 
         #region Field
@@ -132,7 +137,7 @@ namespace MusicPlayer.ViewModels
             {
                 if (CurrentSong == null)
                     return "-0:00";
-                int totalSeconds = (int) Math.Max(CurrentSong.Duration.TotalSeconds - Position, 0);
+                int totalSeconds = (int)Math.Max(CurrentSong.Duration.TotalSeconds - Position, 0);
                 int minutes = totalSeconds / 60;
                 int seconds = totalSeconds % 60;
                 return $"-{minutes}:{seconds:D2}";
@@ -172,6 +177,7 @@ namespace MusicPlayer.ViewModels
             // Init Value
             Volume = 0.5;
             timer.Interval = TimeSpan.FromMilliseconds(500);
+            FavoritesOnly = false;
 
             //Event
             Player.SongEnded += HandleSongEnded;
@@ -185,6 +191,9 @@ namespace MusicPlayer.ViewModels
             RepeatCommand = new RelayCommand(ChangeRepeatMode);
             PlayPauseCommand = new RelayCommand(PlayPause, () => Player.HasSong);
             ToggleMuteCommand = new RelayCommand(ToggleMute);
+            ToggleFavoriteCommand = new RelayCommand<Song>(ToggleFavorite);
+            ShowAllSongsCommand = new RelayCommand(() => FavoritesOnly = false);
+            ShowFavoritesCommand = new RelayCommand(() => FavoritesOnly = true);
         }
         private void ChangeShuffleMode()
         {
@@ -282,6 +291,19 @@ namespace MusicPlayer.ViewModels
             else
             {
                 Volume = lastVolumeValue;
+            }
+        }
+        private void ToggleFavorite(Song song)
+        {
+            try
+            {
+                Library.ToggleFavorite(song);
+                if (FavoritesOnly)
+                    SongsView.Refresh();
+            }
+            catch (Exception ex)
+            {
+                ErrorHappened?.Invoke(this, ex.Message);
             }
         }
         private void UpdateProgress(object? sender, EventArgs e)
