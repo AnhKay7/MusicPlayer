@@ -17,6 +17,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Threading;
+using System.Windows.Media.Animation;
 
 namespace MusicPlayer
 {
@@ -146,6 +147,11 @@ namespace MusicPlayer
             bdPlayingBar.DataContext = song;
             bdNowPlaying.DataContext = song;
             currentSong = song;
+
+            if (audioPlayer.IsPlaying)
+            {
+                StartVinylAnimation();
+            }
         }
         private void PlayNextSong()
         {
@@ -189,6 +195,48 @@ namespace MusicPlayer
 
         #region PlayingBar
 
+        #region Vinyl Animation
+
+        // Bat dau xoay dia nhac
+        private void StartVinylAnimation()
+        {
+            DoubleAnimation animation = new DoubleAnimation
+            {
+                From = vinylRotation.Angle,
+                To = vinylRotation.Angle + 360,
+
+                // Moi vong quay mat 4 giay
+                Duration = TimeSpan.FromSeconds(4),
+
+                // Lap lai vo han
+                RepeatBehavior = RepeatBehavior.Forever
+            };
+
+            vinylRotation.BeginAnimation(
+                RotateTransform.AngleProperty,
+                animation
+            );
+        }
+
+        // Dung dia nhac tai vi tri hien tai
+        private void StopVinylAnimation()
+        {
+            // Luu lai goc quay hien tai
+            double currentAngle = vinylRotation.Angle;
+
+            // Huy animation
+            vinylRotation.BeginAnimation(
+                RotateTransform.AngleProperty,
+                null
+            );
+
+            // Giu dia tai vi tri vua dung
+            vinylRotation.Angle = currentAngle;
+        }
+
+        #endregion
+
+
         private void butPlayStop_Click(object sender, RoutedEventArgs e)
         {
             if (!audioPlayer.HasSong)
@@ -198,15 +246,29 @@ namespace MusicPlayer
             else
                 audioPlayer.Resume();
         }
+
         private void AudioPlayer_StateChanged(object? sender, EventArgs e)
         {
             btnPlayStop.Content = audioPlayer.IsPlaying ? "⏸" : "▶";
+
             if (audioPlayer.IsPlaying)
+            {
                 timer.Start();
+
+                // Nhac dang phat -> dia bat dau quay
+                StartVinylAnimation();
+            }
             else
+            {
                 timer.Stop();
+
+                // Nhac tam dung -> dia dung lai
+                StopVinylAnimation();
+            }
+
             UpdateProgress(sender, e);
         }
+
         #endregion
 
         #region Volume
