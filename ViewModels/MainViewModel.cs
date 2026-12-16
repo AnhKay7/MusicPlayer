@@ -36,7 +36,8 @@ namespace MusicPlayer.ViewModels
         public ICommand RefreshCommand { get; }
         public ICommand PlayFromListCommand { get; }
         public ICommand SwitchPageCommand { get; }
-
+        public ICommand PlaySearchSuggestionCommand { get; }
+        public ICommand ShowSearchResultsCommand { get; }
         #endregion
 
         #region Field
@@ -246,6 +247,8 @@ namespace MusicPlayer.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             PlayFromListCommand = new RelayCommand<Song>(PlayFromList);
             SwitchPageCommand = new RelayCommand<PageViewModel>((PageViewModel value) => CurrentPage = value);
+            PlaySearchSuggestionCommand = new RelayCommand<Song>(PlaySearchSuggestion);
+            ShowSearchResultsCommand = new RelayCommand(ShowSearchResults);
         }
         public void LoadLibrary()
         {
@@ -492,6 +495,29 @@ namespace MusicPlayer.ViewModels
         public void HandleEditTagRequestFromPage(Song song)
         {
             EditTagsRequested?.Invoke(this, song);
+        }
+        private void PlaySearchSuggestion(Song song)
+        {
+            var suggestedSongs = Library.Songs
+                    .Where(s => s != song)
+                    .OrderBy(_ => Random.Shared.Next())
+                    .Take(10)
+                    .Prepend(song);
+
+            Queue.Load(suggestedSongs, song);
+            PlaySong(song);
+
+            IsSearchOpen = false;
+        }
+        private void ShowSearchResults()
+        {
+            var keywords = searchTextKeywords;
+
+            CurrentPage = new SearchResultsPageViewModel(
+                $"Result for '{searchText}'",
+                Library.Songs,
+                item => item is Song s && IsThisSongContainSearchText(s, keywords));
+            IsSearchOpen = false;
         }
     }
 }

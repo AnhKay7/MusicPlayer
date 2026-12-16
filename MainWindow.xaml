@@ -26,6 +26,9 @@
         <DataTemplate DataType="{x:Type pages:SongCollectionPageViewModel}">
             <viewPages:SongCollectionPageView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type pages:SearchResultsPageViewModel}">
+            <viewPages:SearchResultsPageView/>
+        </DataTemplate>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -66,8 +69,6 @@
                             <ItemsControl ItemsSource="{Binding SearchSongResult}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <!-- DataContext của dòng là một Song. Leo lên ItemsControl (vẫn nằm trong Popup)
-                                             để lấy MainViewModel, vì Popup không nằm trong cây giao diện của Window. -->
                                         <Button Style="{StaticResource SuggestionButtonStyle}"
                                                 Command="{Binding DataContext.PlaySearchSuggestionCommand,
                                                           RelativeSource={RelativeSource AncestorType=ItemsControl}}"
@@ -81,7 +82,6 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Không có bài nào khớp -->
                             <TextBlock Text="No songs found" Foreground="Gray" Margin="8,4">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -116,7 +116,6 @@
                 <ColumnDefinition Width="1.5*" MinWidth="220" MaxWidth="320"></ColumnDefinition>
             </Grid.ColumnDefinitions>
 
-            <!--Navigation sidebar: chỉ còn điều hướng-->
             <Border Grid.Column="0" Background="#121212" CornerRadius="10" Padding="8"  Margin="8, 0, 0, 0">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -125,7 +124,6 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
-                        <!-- RadioButton cùng một StackPanel = cùng một nhóm, chỉ một nút sáng -->
                         <RadioButton x:Name="btnNavHome" Content="🏠  Home" 
                                      Style="{StaticResource NavRadioButtonStyle}" 
                                      IsChecked="True"
@@ -135,12 +133,10 @@
                                      Style="{StaticResource NavRadioButtonStyle}"
                                      Command="{Binding SwitchPageCommand}"
                                      CommandParameter="{Binding LibraryPage}"/>
-                        <!-- TẠM THỜI để thử trang Favorites; sau này Favorites là một thẻ trong trang Playlist -->
                         <RadioButton x:Name="btnNavFavTest" Content="♡  Favorite" 
                                      Style="{StaticResource NavRadioButtonStyle}"
                                      Command="{Binding SwitchPageCommand}"
                                      CommandParameter="{Binding FavoritesPage}"/>
-                        <!-- Cửa sổ quản lý thư viện làm sau, tạm khoá. -->
                         <Button x:Name="btnManageSongs" Content="🛠  Manage your library" Style="{StaticResource NavButtonStyle}"
                                 IsEnabled="False" ToolTip="Coming soon"/>
 
