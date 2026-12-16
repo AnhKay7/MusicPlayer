@@ -5,6 +5,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:MusicPlayer"
         xmlns:customControls="clr-namespace:MusicPlayer.Controls"
+        xmlns:views="clr-namespace:MusicPlayer.Views"
+        xmlns:pages="clr-namespace:MusicPlayer.ViewModels.Pages"
+        xmlns:viewPages="clr-namespace:MusicPlayer.Views.Pages"
         mc:Ignorable="d"
         Background="Black"
         Foreground="White"
@@ -13,42 +16,16 @@
         MinWidth="800"
         Loaded="Window_Loaded">
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Foreground" Value="White"></Setter>
-            <Setter Property="Background" Value="Transparent"></Setter>
-            <Setter Property="Margin" Value="5, 0"></Setter>
-            <Setter Property="Padding" Value="8"></Setter>
-            <Setter Property="BorderThickness" Value="0"></Setter>
-            <Setter Property="FontSize" Value="13"></Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}"
-                    Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Opacity" Value="0.8"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.3"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="BorderThickness" Value="0"></Setter>
-            <Setter Property="Padding" Value="8"></Setter>
-            <Setter Property="Foreground" Value="White"></Setter>
-            <Setter Property="VerticalContentAlignment" Value="Center"></Setter>
-            <Setter Property="CaretBrush" Value="White"></Setter>
-        </Style>
-        <Style TargetType="ListViewItem">
-            <Setter Property="Foreground" Value="White"></Setter>
-        </Style>
+        <!-- "Bảng tra" VM -> View: ContentControl nhận object trang nào thì WPF dùng View tương ứng -->
+        <DataTemplate DataType="{x:Type pages:HomePageViewModel}">
+            <viewPages:HomePageView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pages:LibraryPageViewModel}">
+            <viewPages:LibraryPageView/>
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type pages:SongCollectionPageViewModel}">
+            <viewPages:SongCollectionPageView/>
+        </DataTemplate>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -60,8 +37,74 @@
         <!--TaskBar-->
         <Border Grid.Row="0" Background="#000000" Margin="8">
             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                <Button Content="Home" Background="#2A2A2A"></Button>
-                <TextBox Width="300" Margin="4, 0" Background="#2A2A2A" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"></TextBox>
+                <TextBox x:Name="txtSearch" Width="300" Margin="4, 0" Background="#2A2A2A" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"></TextBox>
+
+                <!-- Ô gợi ý tìm kiếm: Popup là một cửa sổ nổi riêng, không chiếm chỗ trong StackPanel.
+                     IsOpen bind 2 chiều: VM mở khi gõ chữ, StaysOpen=False tự đóng khi bấm ra ngoài
+                     và ghi false ngược về IsSearchOpen. -->
+                <Popup PlacementTarget="{Binding ElementName=txtSearch}"
+                       Placement="Bottom"
+                       VerticalOffset="4"
+                       StaysOpen="False"
+                       AllowsTransparency="True"
+                       IsOpen="{Binding IsSearchOpen, Mode=TwoWay}">
+                    <Popup.Resources>
+                        <!-- Dòng gợi ý: canh trái, nền xám khi rê chuột (kế thừa NavButtonStyle) -->
+                        <Style x:Key="SuggestionButtonStyle" TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+                            <Setter Property="FontSize" Value="13"></Setter>
+                            <Setter Property="FontWeight" Value="Normal"></Setter>
+                            <Setter Property="Padding" Value="8, 6"></Setter>
+                            <Setter Property="Margin" Value="0, 1"></Setter>
+                        </Style>
+                    </Popup.Resources>
+
+                    <Border Width="{Binding ActualWidth, ElementName=txtSearch}"
+                            Background="#282828" CornerRadius="8" Padding="6">
+                        <StackPanel>
+                            <TextBlock Text="Songs" Foreground="Gray" FontSize="12" Margin="8,2,0,4"/>
+
+                            <ItemsControl ItemsSource="{Binding SearchSongResult}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <!-- DataContext của dòng là một Song. Leo lên ItemsControl (vẫn nằm trong Popup)
+                                             để lấy MainViewModel, vì Popup không nằm trong cây giao diện của Window. -->
+                                        <Button Style="{StaticResource SuggestionButtonStyle}"
+                                                Command="{Binding DataContext.PlaySearchSuggestionCommand,
+                                                          RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Artists}" Foreground="Gray" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Không có bài nào khớp -->
+                            <TextBlock Text="No songs found" Foreground="Gray" Margin="8,4">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"></Setter>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SearchSongResult.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"></Setter>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <Separator Background="#3A3A3A" Margin="0,4"/>
+
+                            <!-- S3: mở trang kết quả đầy đủ -->
+                            <Button Style="{StaticResource SuggestionButtonStyle}"
+                                    Command="{Binding ShowSearchResultsCommand}"
+                                    Content="{Binding SearchText}"
+                                    ContentStringFormat="🔍  See all results for &quot;{0}&quot;"/>
+                        </StackPanel>
+                    </Border>
+                </Popup>
             </StackPanel>
         </Border>
 
@@ -73,74 +116,53 @@
                 <ColumnDefinition Width="1.5*" MinWidth="220" MaxWidth="320"></ColumnDefinition>
             </Grid.ColumnDefinitions>
 
+            <!--Navigation sidebar: chỉ còn điều hướng-->
             <Border Grid.Column="0" Background="#121212" CornerRadius="10" Padding="8"  Margin="8, 0, 0, 0">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
-                        <Grid>
+                        <!-- RadioButton cùng một StackPanel = cùng một nhóm, chỉ một nút sáng -->
+                        <RadioButton x:Name="btnNavHome" Content="🏠  Home" 
+                                     Style="{StaticResource NavRadioButtonStyle}" 
+                                     IsChecked="True"
+                                     Command="{Binding SwitchPageCommand}"
+                                     CommandParameter="{Binding HomePage}"/>
+                        <RadioButton x:Name="btnNavLibrary" Content="📚  Playlist" 
+                                     Style="{StaticResource NavRadioButtonStyle}"
+                                     Command="{Binding SwitchPageCommand}"
+                                     CommandParameter="{Binding LibraryPage}"/>
+                        <!-- TẠM THỜI để thử trang Favorites; sau này Favorites là một thẻ trong trang Playlist -->
+                        <RadioButton x:Name="btnNavFavTest" Content="♡  Favorite" 
+                                     Style="{StaticResource NavRadioButtonStyle}"
+                                     Command="{Binding SwitchPageCommand}"
+                                     CommandParameter="{Binding FavoritesPage}"/>
+                        <!-- Cửa sổ quản lý thư viện làm sau, tạm khoá. -->
+                        <Button x:Name="btnManageSongs" Content="🛠  Manage your library" Style="{StaticResource NavButtonStyle}"
+                                IsEnabled="False" ToolTip="Coming soon"/>
 
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"></ColumnDefinition>
-                                <ColumnDefinition Width="Auto"></ColumnDefinition>
-                                <ColumnDefinition Width="Auto"></ColumnDefinition>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Your Library" FontWeight="Bold" VerticalAlignment="Center" FontSize="18"></TextBlock>
-                            <Button x:Name="btnAdd" Content="+" Grid.Column="1" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Click="btnAdd_Click">
+                        <!-- TẠM THỜI: thêm nhạc / làm mới, sẽ chuyển vào cửa sổ Manage your library -->
+                        <StackPanel Orientation="Horizontal" Margin="4,6,0,0">
+                            <Button x:Name="btnAdd" Content="+" FontWeight="Bold" FontSize="18" ToolTip="Add music" Click="btnAdd_Click">
                                 <Button.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem x:Name="menuAddFolder" Header="Add new music folder" Click="menuAddFolder_Click"></MenuItem>
-                                        <MenuItem Header="Add new playlist"></MenuItem>
                                         <MenuItem x:Name="menuManageScanFolder" Header="Manage scan folders" Click="menuManageScanFolder_Click"></MenuItem>
                                         <MenuItem x:Name="menuAddSongs" Header="Add songs" Click="menuAddSongs_Click"></MenuItem>
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>
-                            <Button x:Name="btnRefresh" Content="⟳" Grid.Column="2" FontWeight="Bold" VerticalAlignment="Center" FontSize="18" Command="{Binding RefreshCommand}"></Button>
-                        </Grid>
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <Button Content="Playlist"/>
-                            <Button Content="Artists"/>
-                            <Button Content="Albums"/>
+                            <Button x:Name="btnRefresh" Content="⟳" FontWeight="Bold" FontSize="18" ToolTip="Refresh library" Command="{Binding RefreshCommand}"></Button>
                         </StackPanel>
-
-                        <StackPanel Orientation="Horizontal"
-                                     Margin="0,10,0,0">
-                            <Button x:Name="btnAllSongs"
-                                    Content="All Songs"
-                                    Command="{Binding ShowAllSongsCommand}"
-                                    Margin="0,0,5,0">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FavoritesOnly}" Value="False">
-                                                <Setter Property="Background" Value="DarkSlateGray"></Setter>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-
-                            <Button x:Name="btnFavoritesOnly"
-                                    Content="Favorites"
-                                    Command="{Binding ShowFavoritesCommand}">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding FavoritesOnly}" Value="True">
-                                                <Setter Property="Background" Value="DarkSlateGray"></Setter>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </StackPanel>
+                        <Separator Margin="0,8" Background="#2A2A2A"/>
                     </StackPanel>
-                    <!-- Chừa phần còn lại cho danh sách cuộn. -->
-                    <Grid Grid.Row="1" Margin="0,25,0,0">
+
+                    <!-- TẠM THỜI: Most Played sẽ chuyển sang hàng "Nghe lại" ở Trang chủ (bước 5).
+                         Chỗ này về sau dành cho danh sách playlist (bước 9). -->
+                    <Grid Grid.Row="1" Margin="0,8,0,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
@@ -175,96 +197,14 @@
 
                         </ListView>
                     </Grid>
-
                 </Grid>
             </Border>
 
+            <!--Middle column: trang hiện tại (Home / Playlist / danh sách bài)-->
             <Border Grid.Column="1" Background="#181818" CornerRadius="10" Margin="8, 0" Padding="8">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"></RowDefinition>
-                        <RowDefinition Height="*"></RowDefinition>
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0" Margin="6,0,6,8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"></ColumnDefinition>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="80"/>
-                            <ColumnDefinition Width="45"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="Song name"></TextBlock>
-                        <TextBlock Grid.Column="1" Text="Artist"></TextBlock>
-                        <TextBlock Grid.Column="2" Text="Date added"></TextBlock>
-                        <TextBlock Grid.Column="3" Text="⌚"></TextBlock>
-                    </Grid>
-                    <ListView x:Name="lvSongs"  Grid.Row="1" 
-                              Background="Transparent" BorderThickness="0" Foreground="White"
-                              HorizontalContentAlignment="Stretch"
-                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                              ItemsSource="{Binding SongsView}">
-                        <ListView.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem x:Name="menuEditTags" Header="Edit tags" Click="menuEditTags_Click"></MenuItem>
-                            </ContextMenu>
-                        </ListView.ContextMenu>
-                        <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Background="Transparent">
-                                    <Grid.InputBindings>
-                                        <MouseBinding Gesture="LeftDoubleClick"
-                                            Command="{Binding DataContext.PlayFromListCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
-                                            CommandParameter="{Binding}">
-                                        </MouseBinding>
-                                    </Grid.InputBindings>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"></ColumnDefinition>
-                                        <ColumnDefinition Width="*"></ColumnDefinition>
-                                        <ColumnDefinition Width="*"></ColumnDefinition>
-                                        <ColumnDefinition Width="80"></ColumnDefinition>
-                                        <ColumnDefinition Width="45"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding Title}" TextTrimming="CharacterEllipsis"></TextBlock>
-                                    <TextBlock Grid.Column="1" Text="{Binding Artists}" TextTrimming="CharacterEllipsis"></TextBlock>
-                                    <TextBlock Grid.Column="2" Text="{Binding DateAdded, StringFormat=dd/MM/yyyy}" TextTrimming="CharacterEllipsis"></TextBlock>
-                                    <TextBlock Grid.Column="3" Text="{Binding Duration, StringFormat=m\\:ss}" TextTrimming="CharacterEllipsis"></TextBlock>
-
-                                    <Button Grid.Column="4"
-                                            FontSize="14"
-                                            Width="28"
-                                            Height="28"
-                                            Padding="0"
-                                            Margin="0"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Top"
-                                            HorizontalContentAlignment="Center"
-                                            VerticalContentAlignment="Top"
-                                            Command="{Binding DataContext.ToggleFavoriteCommand,
-                                                        RelativeSource={RelativeSource AncestorType=ListView}}"
-                                            CommandParameter="{Binding}"
-                                            ToolTip="Yêu thích">
-                                        <Button.Style>
-                                            <Style TargetType="Button"
-                                                    BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="Content" Value="♡"/>
-                                                <Setter Property="Foreground" Value="White"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsFavorite}"
-                                                                 Value="True">
-                                                        <Setter Property="Content" Value="♥"/>
-                                                        <Setter Property="Foreground" Value="#FF4081"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </Grid>
+                <ContentControl Content="{Binding CurrentPage}"></ContentControl>
             </Border>
+
 
             <Border x:Name="bdNowPlaying" Grid.Column="2" Background="#121212" CornerRadius="10" Margin="0, 0, 8, 0" Padding="8" DataContext="{Binding CurrentSong}">
                 <StackPanel>

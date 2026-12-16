@@ -1,0 +1,16 @@
+﻿<UserControl x:Class="MusicPlayer.Views.Pages.HomePageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:pages="clr-namespace:MusicPlayer.ViewModels.Pages"
+             xmlns:views="clr-namespace:MusicPlayer.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:HomePageViewModel}"
+             d:DesignHeight="400" d:DesignWidth="600">
+    <!-- DataContext = HomePageViewModel (do DataTemplate trong MainWindow gán). -->
+    <Grid>
+        <TextBlock Text="Home" FontSize="22" FontWeight="Bold" Margin="6,0"/>
+        <!-- Bước 5: các hàng thẻ (Artists, Albums, Most played...) -->
+    </Grid>
+</UserControl>

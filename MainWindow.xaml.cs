@@ -31,6 +31,8 @@ namespace MusicPlayer
 
             sldProgress.UserSeekStarted += BeginSeek;
             sldProgress.UserSeekCompleted += EndSeek;
+
+            vm.EditTagsRequested += OpenTagEditor;
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
@@ -108,26 +110,23 @@ namespace MusicPlayer
             vm.AddSongs(dialog.FileNames);
         }
 
-        private void menuEditTags_Click(object sender, RoutedEventArgs e)
+        private void OpenTagEditor(object? sender, Song song)
         {
-            if (lvSongs.SelectedItem is Song song)
+            TagEditorViewModel tagEditorViewModel;
+
+            try
             {
-                TagEditorViewModel tagEditorViewModel;
-
-                try
-                {
-                    tagEditorViewModel = new TagEditorViewModel(song, vm.Library);
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error happen when reading {song.Title} tag. Message: {ex.Message}", "File Tag Reading Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                    return;
-                }
-
-                Window tagEditorWindow = new TagEditorWindow(tagEditorViewModel);
-                tagEditorWindow.Owner = this;
-                tagEditorWindow.ShowDialog();
+                tagEditorViewModel = new TagEditorViewModel(song, vm.Library);
             }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error happen when reading {song.Title} tag. Message: {ex.Message}", "File Tag Reading Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
+            Window tagEditorWindow = new TagEditorWindow(tagEditorViewModel);
+            tagEditorWindow.Owner = this;
+            tagEditorWindow.ShowDialog();
         }
     }
 }

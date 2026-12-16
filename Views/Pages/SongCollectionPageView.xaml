@@ -1,0 +1,22 @@
+﻿<UserControl x:Class="MusicPlayer.Views.Pages.SongCollectionPageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:pages="clr-namespace:MusicPlayer.ViewModels.Pages"
+             xmlns:views="clr-namespace:MusicPlayer.Views"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=pages:SongCollectionPageViewModel}"
+             d:DesignHeight="400" d:DesignWidth="600">
+    <!-- DataContext = SongCollectionPageViewModel. Dùng chung cho Favorites, Artist, Album, playlist. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"></RowDefinition>
+            <RowDefinition Height="*"></RowDefinition>
+        </Grid.RowDefinitions>
+        <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="Bold" Margin="6,0,6,12"
+                   TextTrimming="CharacterEllipsis"/>
+        <!-- SongListView kế thừa DataContext là trang này, nên nó bind được SongsListView -->
+        <views:SongListView Grid.Row="1"/>
+    </Grid>
+</UserControl>

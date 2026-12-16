@@ -1,6 +1,9 @@
 ﻿using Microsoft.Data.Sqlite;
+using MusicPlayer.Helper;
 using MusicPlayer.Models;
 using MusicPlayer.Services;
+using MusicPlayer.ViewModels.Pages;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -8,7 +11,6 @@ using System.Runtime.CompilerServices;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
-using MusicPlayer.Helper;
 
 namespace MusicPlayer.ViewModels
 {
@@ -21,6 +23,7 @@ namespace MusicPlayer.ViewModels
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
         public event EventHandler<string>? MessageRequested;
+        public event EventHandler<Song>? EditTagsRequested;
         #endregion
 
         #region Command
@@ -30,11 +33,10 @@ namespace MusicPlayer.ViewModels
         public ICommand RepeatCommand { get; }
         public ICommand PlayPauseCommand { get; }
         public ICommand ToggleMuteCommand { get; }
-        public ICommand ToggleFavoriteCommand { get; }
-        public ICommand ShowAllSongsCommand { get; }
-        public ICommand ShowFavoritesCommand { get; }
         public ICommand RefreshCommand { get; }
         public ICommand PlayFromListCommand { get; }
+        public ICommand SwitchPageCommand { get; }
+
         #endregion
 
         #region Field
@@ -42,21 +44,7 @@ namespace MusicPlayer.ViewModels
         public MusicLibrary Library { get; } = new MusicLibrary();
         public AudioPlayer Player { get; }
         public PlayQueue Queue { get; }
-        public ICollectionView SongsView { get; }
         public ICollectionView MostPlayedView { get; }
-        private bool favoritesOnly;
-        public bool FavoritesOnly
-        {
-            get => favoritesOnly;
-            set
-            {
-                if (favoritesOnly == value)
-                    return;
-                favoritesOnly = value;
-                SongsView.Refresh();
-                OnPropertyChanged();
-            }
-        }
         private string searchText;
         public string SearchText
         {
@@ -67,7 +55,30 @@ namespace MusicPlayer.ViewModels
                     return;
                 searchText = value;
                 searchTextKeywords = TextHelper.NormalizeTextForSearch(searchText).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                SongsView.Refresh();
+                IsSearchOpen = !string.IsNullOrWhiteSpace(searchText);
+                SearchSongResult = Library.Songs.Where(s => IsThisSongContainSearchText(s, searchTextKeywords)).Take(5).ToList();
+                OnPropertyChanged();
+            }
+        }
+        private bool isSearchOpen;
+        public bool IsSearchOpen
+        {
+            get => isSearchOpen;
+            set
+            {
+                if (isSearchOpen == value)
+                    return;
+                isSearchOpen = value;
+                OnPropertyChanged();
+            }
+        }
+        private List<Song> searchSongResult;
+        public List<Song> SearchSongResult
+        {
+            get => searchSongResult;
+            private set
+            {
+                searchSongResult = value;
                 OnPropertyChanged();
             }
         }
@@ -161,6 +172,20 @@ namespace MusicPlayer.ViewModels
                 return $"-{minutes}:{seconds:D2}";
             }
         }
+
+        private PageViewModel currentPage;
+        public PageViewModel CurrentPage
+        {
+            get => currentPage;
+            private set
+            {
+                currentPage = value;
+                OnPropertyChanged();
+            }
+        }
+        public HomePageViewModel HomePage { get; }
+        public LibraryPageViewModel LibraryPage { get; }
+        public SongCollectionPageViewModel FavoritesPage { get; private set; }
         #endregion
 
         #region Helper
@@ -179,17 +204,6 @@ namespace MusicPlayer.ViewModels
         public MainViewModel()
         {
             // List view
-            SongsView = CollectionViewSource.GetDefaultView(
-                Library.Songs);
-
-            SongsView.Filter = item =>
-            {
-                if (item is not Song song)
-                    return false;
-
-                return (!favoritesOnly || song.IsFavorite)
-                && (string.IsNullOrWhiteSpace(searchText) || IsThisSongContainSearchText(song, searchTextKeywords));
-            };
 
             var mostPlayed = new ListCollectionView(Library.Songs)
             {
@@ -208,8 +222,12 @@ namespace MusicPlayer.ViewModels
             // Init Value
             Volume = 0.5;
             timer.Interval = TimeSpan.FromMilliseconds(500);
-            FavoritesOnly = false;
             searchText = "";
+            HomePage = new HomePageViewModel();
+            LibraryPage = new LibraryPageViewModel();
+            FavoritesPage = new SongCollectionPageViewModel("Your Favorite Song ♡", Library.Songs, item => item is Song { IsFavorite: true }, [nameof(Song.IsFavorite)]);
+            currentPage = HomePage;
+            searchSongResult = new List<Song>();
 
             //Event
             Player.SongEnded += HandleSongEnded;
@@ -225,11 +243,9 @@ namespace MusicPlayer.ViewModels
             RepeatCommand = new RelayCommand(ChangeRepeatMode);
             PlayPauseCommand = new RelayCommand(PlayPause, () => Player.HasSong);
             ToggleMuteCommand = new RelayCommand(ToggleMute);
-            ToggleFavoriteCommand = new RelayCommand<Song>(ToggleFavorite);
-            ShowAllSongsCommand = new RelayCommand(() => FavoritesOnly = false);
-            ShowFavoritesCommand = new RelayCommand(() => FavoritesOnly = true);
             RefreshCommand = new RelayCommand(Refresh);
             PlayFromListCommand = new RelayCommand<Song>(PlayFromList);
+            SwitchPageCommand = new RelayCommand<PageViewModel>((PageViewModel value) => CurrentPage = value);
         }
         public void LoadLibrary()
         {
@@ -304,7 +320,10 @@ namespace MusicPlayer.ViewModels
 
         public void PlayFromList(Song song)
         {
-            var visibleSongs = SongsView.Cast<Song>().ToList();
+            if (CurrentPage is not SongCollectionPageViewModel playListPage)
+                return;
+
+            var visibleSongs = playListPage.SongsListView.Cast<Song>().ToList();
 
             Queue.Load(visibleSongs, song);
             PlaySong(song);
@@ -353,19 +372,6 @@ namespace MusicPlayer.ViewModels
             else
             {
                 Volume = lastVolumeValue;
-            }
-        }
-        private void ToggleFavorite(Song song)
-        {
-            try
-            {
-                Library.ToggleFavorite(song);
-                if (FavoritesOnly)
-                    SongsView.Refresh();
-            }
-            catch (Exception ex)
-            {
-                MessageRequested?.Invoke(this, ex.Message);
             }
         }
         private void UpdateProgress(object? sender, EventArgs e)
@@ -482,6 +488,10 @@ namespace MusicPlayer.ViewModels
         {
             Player.UpdateListeningProgress();
             timer.Stop();
+        }
+        public void HandleEditTagRequestFromPage(Song song)
+        {
+            EditTagsRequested?.Invoke(this, song);
         }
     }
 }
