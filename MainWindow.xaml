@@ -61,7 +61,7 @@
         <Border Grid.Row="0" Background="#000000" Margin="8">
             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                 <Button Content="Home" Background="#2A2A2A"></Button>
-                <TextBox Width="300" Margin="4, 0" Background="#2A2A2A"></TextBox>
+                <TextBox Width="300" Margin="4, 0" Background="#2A2A2A" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"></TextBox>
             </StackPanel>
         </Border>
 
