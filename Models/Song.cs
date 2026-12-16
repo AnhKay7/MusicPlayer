@@ -1,12 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TagLib;
+using MusicPlayer.Helper;
 
 namespace MusicPlayer.Models
 {
@@ -61,6 +59,7 @@ namespace MusicPlayer.Models
             set
             {
                 title = value;
+                SongInfo = TextHelper.NormalizeTextForSearch($"{title} {artists} {album}");
                 OnPropertyChanged();
             }
         }
@@ -71,6 +70,7 @@ namespace MusicPlayer.Models
             set
             {
                 album = value;
+                SongInfo = TextHelper.NormalizeTextForSearch($"{title} {artists} {album}");
                 OnPropertyChanged();
             }
         }
@@ -81,6 +81,7 @@ namespace MusicPlayer.Models
             set
             {
                 artists = value;
+                SongInfo = TextHelper.NormalizeTextForSearch($"{title} {artists} {album}");
                 OnPropertyChanged();
             }
         }
@@ -189,5 +190,6 @@ namespace MusicPlayer.Models
         public long FileSize { get; set; }
         public DateTime LastModified { get; set; } = DateTime.Today;
         public long? FolderId { get; set; }
+        public string SongInfo { get; private set; } = "";
     }
 }

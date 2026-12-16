@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using MusicPlayer.Helper;
 
 namespace MusicPlayer.ViewModels
 {
@@ -56,6 +57,21 @@ namespace MusicPlayer.ViewModels
                 OnPropertyChanged();
             }
         }
+        private string searchText;
+        public string SearchText
+        {
+            get => searchText;
+            set
+            {
+                if (searchText == value)
+                    return;
+                searchText = value;
+                searchTextKeywords = TextHelper.NormalizeTextForSearch(searchText).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                SongsView.Refresh();
+                OnPropertyChanged();
+            }
+        }
+        private string[] searchTextKeywords = Array.Empty<string>();
         private Song? currentSong;
         public Song? CurrentSong
         {
@@ -149,11 +165,20 @@ namespace MusicPlayer.ViewModels
 
         #region Helper
         private bool isProgressBarSeeking;
+
+        private bool IsThisSongContainSearchText(Song? song, string[] keywords)
+        {
+            if (song == null)
+                return false;
+
+            return keywords.All(word => song.SongInfo.Contains(word, StringComparison.OrdinalIgnoreCase));
+        }
         #endregion
 
         #region Contructor & Init
         public MainViewModel()
         {
+            // List view
             SongsView = CollectionViewSource.GetDefaultView(
                 Library.Songs);
 
@@ -162,11 +187,9 @@ namespace MusicPlayer.ViewModels
                 if (item is not Song song)
                     return false;
 
-                return !favoritesOnly || song.IsFavorite;
+                return (!favoritesOnly || song.IsFavorite)
+                && (string.IsNullOrWhiteSpace(searchText) || IsThisSongContainSearchText(song, searchTextKeywords));
             };
-
-            Player = new AudioPlayer();
-            Queue = new PlayQueue();
 
             var mostPlayed = new ListCollectionView(Library.Songs)
             {
@@ -179,10 +202,14 @@ namespace MusicPlayer.ViewModels
             mostPlayed.IsLiveSorting = true;
             MostPlayedView = mostPlayed;
 
+            Player = new AudioPlayer();
+            Queue = new PlayQueue();
+
             // Init Value
             Volume = 0.5;
             timer.Interval = TimeSpan.FromMilliseconds(500);
             FavoritesOnly = false;
+            searchText = "";
 
             //Event
             Player.SongEnded += HandleSongEnded;
